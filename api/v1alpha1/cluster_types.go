@@ -17,6 +17,8 @@ limitations under the License.
 package v1alpha1
 
 import (
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 )
@@ -24,17 +26,49 @@ import (
 // EDIT THIS FILE!  THIS IS SCAFFOLDING FOR YOU TO OWN!
 // NOTE: json tags are required.  Any new fields you add must have json tags for the fields to be serialized.
 
+// StorageSpec defines the persistent storage of each instance.
+type StorageSpec struct {
+	// TODO(cel): validate that size is greater than zero and that it never shrinks
+	// (XValidation rules). Once we know CEL.
+
+	// size is the size of the volume of each instance.
+	Size resource.Quantity `json:"size"`
+	// storageClassName is the StorageClass of the volume.
+	// If it is empty, the default StorageClass of the cluster is used.
+	// +optional
+	StorageClassName *string `json:"storageClassName,omitempty"`
+}
+
 // ClusterSpec defines the desired state of Cluster
 type ClusterSpec struct {
-	// INSERT ADDITIONAL SPEC FIELDS - desired state of cluster
-	// Important: Run "make" to regenerate code after modifying this file
-	// The following markers will use OpenAPI v3 schema to validate the value
-	// More info: https://book.kubebuilder.io/reference/markers/crd-validation.html
-
-	// foo is an example field of Cluster. Edit cluster_types.go to remove/update
+	// instances is the number of MoneDB instances of the cluster.
+	// +kubebuilder:default=1
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=1
 	// +optional
-	Foo *string `json:"foo,omitempty"`
+	Instances int32 `json:"instances,omitempty"`
+	// image is the container image of the MoneDB instances.
+	// +kubebuilder:validation:MinLength=1
+	Image string `json:"image"`
+	// resources are the CPU and memory requests and limits of each instance.
+	// +optional
+	Resources corev1.ResourceRequirements `json:"resources,omitzero"`
+	// storage defines the persistent storage of each instance.
+	// +required
+	Storage StorageSpec `json:"storage"`
 }
+
+// ClusterPhase is the high-level state of a Cluster.
+// +kubebuilder:validation:Enum=Pending;Creating;Ready;Failed;Deleting
+type ClusterPhase string
+
+const (
+	ClusterPhasePending  ClusterPhase = "Pending"
+	ClusterPhaseCreating ClusterPhase = "Creating"
+	ClusterPhaseReady    ClusterPhase = "Ready"
+	ClusterPhaseFailed   ClusterPhase = "Failed"
+	ClusterPhaseDeleting ClusterPhase = "Deleting"
+)
 
 // ClusterStatus defines the observed state of Cluster.
 type ClusterStatus struct {
@@ -57,11 +91,21 @@ type ClusterStatus struct {
 	// +listMapKey=type
 	// +optional
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
+	// phase is the high-level state of the cluster, meant to be read by humans.
+	// +optional
+	Phase ClusterPhase `json:"phase,omitempty"`
+
+	// readyInstances is the number of instances that are ready to serve requests.
+	// +optional
+	ReadyInstances int32 `json:"readyInstances,omitempty"`
 }
 
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
-
+// +kubebuilder:printcolumn:name="Instances",type=integer,JSONPath=`.spec.instances`
+// +kubebuilder:printcolumn:name="Ready",type=integer,JSONPath=`.status.readyInstances`
+// +kubebuilder:printcolumn:name="Phase",type=string,JSONPath=`.status.phase`
+// +kubebuilder:printcolumn:name="Age",type=date,JSONPath=`.metadata.creationTimestamp`
 // Cluster is the Schema for the clusters API
 type Cluster struct {
 	metav1.TypeMeta `json:",inline"`
