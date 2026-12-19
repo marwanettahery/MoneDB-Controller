@@ -8,4 +8,14 @@ layout:
 - go.kubebuilder.io/v4
 projectName: monedb-controller
 repo: github.com/marwanettahery/MoneDB-Controller
+resources:
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: monedb.io
+  group: db
+  kind: Cluster
+  path: github.com/marwanettahery/MoneDB-Controller/api/v1alpha1
+  version: v1alpha1
 version: "3"
