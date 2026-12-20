@@ -6,6 +6,6 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
   name: cluster-sample
 spec:
-  image: monedb:latest
+  image: ettaherymarwan/monedb:latest
   storage:
     size: 1Gi
