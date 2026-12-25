@@ -75,6 +75,10 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if err := r.reconcileStatefulSet(ctx, &cluster); err != nil {
 		return ctrl.Result{}, err
 	}
+	// Last: the status describes what the steps above have just done.
+	if err := r.reconcileStatus(ctx, &cluster); err != nil {
+		return ctrl.Result{}, err
+	}
 	logger.Info("reconciling", "image", cluster.Spec.Image, "instances", cluster.Spec.Instances)
 	return ctrl.Result{}, nil
 }
